@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JW의 주식 투자 캘린더</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Bebas+Neue&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f6fa;
+    --surface: #ffffff;
+    --surface2: #f0f1f5;
+    --border: #e0e4ee;
+    --red: #e02020;
+    --orange: #e86020;
+    --gold: #c88000;
+    --text: #1a1a2e;
+    --muted: #6b7280;
+    --dim: #9ca3af;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── TICKER BAR ── */
+  .ticker-bar {
+    background: #1a1a2e;
+    border-bottom: 1px solid #2a2a4a;
+    padding: 0;
+    overflow: hidden;
+    height: 32px;
+    display: flex;
+    align-items: center;
+  }
+  .ticker-track {
+    display: flex;
+    gap: 0;
+    animation: ticker 30s linear infinite;
+    white-space: nowrap;
+  }
+  @keyframes ticker {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+  .ticker-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 28px;
+    font-size: 11px;
+    letter-spacing: 0.5px;
+    border-right: 1px solid #2e2e50;
+  }
+  .ticker-item .name { color: #9ca3cc; font-weight: 500; }
+  .ticker-item .val { color: #ffffff; font-weight: 700; }
+  .ticker-item .chg.up { color: #3ddc84; }
+  .ticker-item .chg.dn { color: var(--red); }
+
+  /* ── HERO ── */
+  .hero {
+    text-align: center;
+    padding: 52px 20px 36px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 70% 60% at 50% 0%, rgba(220,40,40,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-eyebrow {
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: var(--red);
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    font-weight: 500;
+  }
+  .hero-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(52px, 10vw, 110px);
+    line-height: 0.9;
+    letter-spacing: 2px;
+    background: linear-gradient(135deg, #ff4444 0%, #ff8040 40%, #ffd040 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+  }
+  .hero-sub {
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    margin-bottom: 24px;
+  }
+  .hero-badges {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .hero-badge {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* ── MONTH TABS ── */
+  .month-nav {
+    display: flex;
+    gap: 4px;
+    padding: 0 16px 16px;
+    overflow-x: auto;
+    justify-content: center;
+    scrollbar-width: none;
+  }
+  .month-nav::-webkit-scrollbar { display: none; }
+  .month-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 8px;
+    padding: 8px 18px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+    font-family: 'Noto Sans KR', sans-serif;
+  }
+  .month-btn:hover { border-color: var(--red); color: var(--text); }
+  .month-btn.active {
+    background: linear-gradient(135deg, var(--red), var(--orange));
+    border-color: transparent;
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(220,32,32,0.28);
+  }
+
+  /* ── CALENDAR GRID ── */
+  .cal-wrap {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 16px 60px;
+  }
+  .cal-header-row {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 3px;
+    margin-bottom: 3px;
+  }
+  .cal-dow {
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    padding: 8px 0;
+    color: var(--dim);
+    text-transform: uppercase;
+  }
+  .cal-dow:first-child { color: #883030; }
+  .cal-dow:last-child { color: #883030; }
+
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 3px;
+  }
+  .cal-cell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    min-height: 100px;
+    padding: 8px;
+    cursor: default;
+    transition: border-color 0.15s;
+    position: relative;
+    overflow: hidden;
+  }
+  .cal-cell.has-event { cursor: pointer; }
+  .cal-cell.has-event:hover { border-color: var(--red); }
+  .cal-cell.empty { background: transparent; border-color: transparent; }
+  .cal-cell.today {
+    border-color: var(--red);
+    box-shadow: 0 0 0 1px var(--red) inset, 0 4px 16px rgba(220,32,32,0.10);
+  }
+  .cal-cell.today::before {
+    content: 'TODAY';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    background: var(--red);
+    color: #fff;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-align: center;
+    padding: 2px 0;
+  }
+  .cal-cell.today .date-num { margin-top: 14px; }
+
+  .date-num {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--dim);
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+  .cal-cell.today .date-num,
+  .cal-cell.has-event .date-num { color: var(--text); }
+
+  .event-chips {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .chip {
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .chip.fomc     { background: rgba(130,40,180,0.10); color: #7020a0; border-left: 2px solid #9030c0; }
+  .chip.cpi      { background: rgba(220,32,32,0.10); color: #b01010; border-left: 2px solid #d02020; }
+  .chip.jobs     { background: rgba(180,120,0,0.12); color: #7a5000; border-left: 2px solid #c08000; }
+  .chip.earnings { background: rgba(30,140,60,0.12); color: #1a6830; border-left: 2px solid #22a048; }
+  .chip.gdp      { background: rgba(40,90,200,0.10); color: #2040a0; border-left: 2px solid #3060c0; }
+  .chip.pmi      { background: rgba(20,140,130,0.10); color: #0a6860; border-left: 2px solid #209090; }
+  .chip.retail   { background: rgba(200,90,20,0.10); color: #903010; border-left: 2px solid #d06020; }
+  .chip.holiday  { background: rgba(100,100,100,0.10); color: #606060; border-left: 2px solid #909090; }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(10,10,30,0.55);
+    z-index: 999;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--red);
+    border-radius: 16px;
+    max-width: 720px;
+    width: 100%;
+    max-height: 88vh;
+    overflow-y: auto;
+    box-shadow: 0 8px 48px rgba(220,32,32,0.12), 0 2px 16px rgba(0,0,0,0.10);
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  .modal-header {
+    padding: 24px 24px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    position: sticky;
+    top: 0;
+    background: var(--surface);
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+    z-index: 1;
+  }
+  .modal-date { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .modal-title { font-size: 20px; font-weight: 700; }
+  .modal-close {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    font-size: 16px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.15s;
+  }
+  .modal-close:hover { border-color: var(--red); color: var(--red); }
+  .modal-body { padding: 20px 24px 24px; }
+
+  .scenario-block {
+    margin-bottom: 20px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .scenario-header {
+    padding: 12px 16px;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .scenario-header.bull { background: rgba(40,160,70,0.10); border-bottom: 1px solid rgba(40,160,70,0.18); color: #1a7a40; }
+  .scenario-header.bear { background: rgba(220,32,32,0.10); border-bottom: 1px solid rgba(220,32,32,0.18); color: #c01818; }
+  .scenario-header.neutral { background: rgba(200,128,0,0.10); border-bottom: 1px solid rgba(200,128,0,0.15); color: #8a5800; }
+
+  .etf-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 6px;
+    padding: 12px 16px;
+    background: var(--surface2);
+  }
+  .etf-card {
+    border-radius: 8px;
+    padding: 7px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .etf-card .etf-ticker { font-size: 13px; font-weight: 700; }
+  .etf-card .etf-action { font-size: 10px; font-weight: 600; }
+  .etf-card.fire   { background: rgba(220,32,32,0.08); border: 1px solid rgba(220,32,32,0.25); }
+  .etf-card.fire .etf-ticker { color: #c01818; }
+  .etf-card.fire .etf-action { color: #e02020; }
+  .etf-card.buy    { background: rgba(40,160,70,0.08); border: 1px solid rgba(40,160,70,0.22); }
+  .etf-card.buy .etf-ticker { color: #1a7a40; }
+  .etf-card.buy .etf-action { color: #228840; }
+  .etf-card.watch  { background: rgba(200,128,0,0.08); border: 1px solid rgba(200,128,0,0.18); }
+  .etf-card.watch .etf-ticker { color: #8a5800; }
+  .etf-card.watch .etf-action { color: #a06800; }
+  .etf-card.cut    { background: rgba(100,100,120,0.08); border: 1px solid rgba(100,100,120,0.18); }
+  .etf-card.cut .etf-ticker { color: #5a5a70; }
+  .etf-card.cut .etf-action { color: #7a7a90; }
+
+  .scenario-note {
+    padding: 8px 16px 12px;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.7;
+    background: var(--surface2);
+  }
+
+  /* ── LEGEND ── */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    padding: 0 16px 24px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 3px;
+    flex-shrink: 0;
+    opacity: 0.85;
+  }
+
+  /* ── DISCLAIMER ── */
+  .disclaimer {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 16px 40px;
+    text-align: center;
+    font-size: 11px;
+    color: var(--dim);
+    line-height: 1.8;
+  }
+
+  @media (max-width: 600px) {
+    .cal-cell { min-height: 70px; padding: 5px; }
+    .date-num { font-size: 13px; }
+    .chip { font-size: 9px; padding: 1px 4px; }
+    .etf-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- TICKER BAR -->
+<div class="ticker-bar">
+  <div class="ticker-track" id="tickerTrack"></div>
+</div>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-eyebrow">🔥 BULL MARKET INTELLIGENCE</div>
+  <div class="hero-title">JW의<br>주식투자</div>
+  <div class="hero-sub">미국 경제지표 · ETF 투자 전략 캘린더 2026</div>
+  <div class="hero-badges">
+    <span class="hero-badge">📊 경제지표 일정</span>
+    <span class="hero-badge">🏛️ FOMC 금리결정</span>
+    <span class="hero-badge">💼 실적발표</span>
+    <span class="hero-badge">🔥 ETF 매수 시그널</span>
+    <span class="hero-badge">⚡ 시나리오별 전략</span>
+  </div>
+</div>
+
+<!-- MONTH TABS -->
+<div class="month-nav" id="monthNav"></div>
+
+<!-- LEGEND -->
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:#9030c0"></div>FOMC</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#d02020"></div>CPI/PCE</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#c08000"></div>고용지표</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#22a048"></div>실적발표</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#3060c0"></div>GDP</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#209090"></div>PMI/ISM</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#d06020"></div>소매판매</div>
+</div>
+
+<!-- CALENDAR -->
+<div class="cal-wrap">
+  <div class="cal-header-row">
+    <div class="cal-dow">일</div>
+    <div class="cal-dow">월</div>
+    <div class="cal-dow">화</div>
+    <div class="cal-dow">수</div>
+    <div class="cal-dow">목</div>
+    <div class="cal-dow">금</div>
+    <div class="cal-dow">토</div>
+  </div>
+  <div class="cal-grid" id="calGrid"></div>
+</div>
+
+<!-- DISCLAIMER -->
+<div class="disclaimer">
+  ⚠️ 본 캘린더는 투자 참고 목적으로만 제공되며 투자 권유가 아닙니다. 모든 투자 결정은 본인의 판단과 책임 하에 이루어져야 하며,
+  경제지표 및 이벤트 일정은 변경될 수 있습니다. 과거 데이터와 분석이 미래 수익을 보장하지 않습니다.
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModalOnOverlay(event)">
+  <div class="modal" id="modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-date" id="modalDate"></div>
+        <div class="modal-title" id="modalTitle"></div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+// DATA
+// ─────────────────────────────────────────────
+const MONTHS = ['6월','7월','8월','9월','10월','11월','12월'];
+
+const EVENTS = {
+  // ── JUNE 2026 ──
+  '2026-06-04': [{ type:'pmi',  label:'ISM 제조업 PMI',  key:'ism_mfg' }],
+  '2026-06-06': [{ type:'jobs', label:'고용보고서 (NFP)', key:'nfp' }],
+  '2026-06-10': [{ type:'cpi',  label:'CPI 발표',        key:'cpi' }],
+  '2026-06-11': [{ type:'cpi',  label:'PPI 발표',        key:'ppi' }],
+  '2026-06-12': [{ type:'fomc', label:'🏛️ FOMC 금리결정', key:'fomc' }],
+  '2026-06-13': [{ type:'retail', label:'소매판매',       key:'retail' }],
+  '2026-06-17': [{ type:'fomc', label:'FOMC 의사록',     key:'fomc_min' }, { type:'pmi', label:'ISM 서비스 PMI', key:'ism_svc' }],
+  '2026-06-19': [{ type:'holiday', label:'🏛️ Juneteenth 휴장', key:'holiday' }],
+  '2026-06-25': [{ type:'gdp',  label:'GDP 확정치(Q1)',  key:'gdp' }],
+  '2026-06-27': [{ type:'cpi',  label:'PCE 물가지수',    key:'pce' }],
+  '2026-06-30': [{ type:'pmi',  label:'시카고 PMI',      key:'pmi_chi' }],
+
+  // ── JULY 2026 ──
+  '2026-07-01': [{ type:'pmi',  label:'ISM 제조업 PMI',  key:'ism_mfg' }],
+  '2026-07-02': [{ type:'jobs', label:'고용보고서 (NFP)', key:'nfp' }],
+  '2026-07-04': [{ type:'holiday', label:'🏛️ 독립기념일 휴장', key:'holiday' }],
+  '2026-07-09': [{ type:'cpi',  label:'CPI 발표',        key:'cpi' }],
+  '2026-07-10': [{ type:'cpi',  label:'PPI 발표',        key:'ppi' }],
+  '2026-07-11': [{ type:'retail', label:'소매판매',       key:'retail' }],
+  '2026-07-15': [{ type:'earnings', label:'💼 JP모건 실적', key:'earnings_bank' }],
+  '2026-07-16': [{ type:'earnings', label:'💼 뱅크오브아메리카·골드만', key:'earnings_bank' }],
+  '2026-07-17': [{ type:'gdp',  label:'산업생산',         key:'indprod' }],
+  '2026-07-21': [{ type:'earnings', label:'💼 테슬라·넷플릭스', key:'earnings_tech' }],
+  '2026-07-25': [{ type:'cpi',  label:'PCE 물가지수',    key:'pce' }],
+  '2026-07-29': [{ type:'fomc', label:'🏛️ FOMC 금리결정', key:'fomc' }],
+  '2026-07-30': [{ type:'gdp',  label:'GDP 속보치(Q2)',  key:'gdp' }],
+  '2026-07-31': [{ type:'pmi',  label:'시카고 PMI',      key:'pmi_chi' }],
+
+  // ── AUGUST 2026 ──
+  '2026-08-01': [{ type:'jobs', label:'고용보고서 (NFP)', key:'nfp' }],
+  '2026-08-05': [{ type:'pmi',  label:'ISM 서비스 PMI',  key:'ism_svc' }],
+  '2026-08-12': [{ type:'cpi',  label:'CPI 발표',        key:'cpi' }],
+  '2026-08-13': [{ type:'cpi',  label:'PPI 발표',        key:'ppi' }],
+  '2026-08-14': [{ type:'retail', label:'소매판매',       key:'retail' }],
+  '2026-08-19': [{ type:'earnings', label:'💼 엔비디아 실적', key:'earnings_nvda' }],
+  '2026-08-21': [{ type:'fomc', label:'잭슨홀 심포지엄', key:'jackson' }],
+  '2026-08-22': [{ type:'fomc', label:'잭슨홀 연준의장 연설', key:'jackson' }],
+  '2026-08-27': [{ type:'cpi',  label:'PCE 물가지수',    key:'pce' }],
+  '2026-08-28': [{ type:'gdp',  label:'GDP 수정치(Q2)',  key:'gdp' }],
+
+  // ── SEPTEMBER 2026 ──
+  '2026-09-01': [{ type:'holiday', label:'🏛️ 노동절 휴장', key:'holiday' }],
+  '2026-09-02': [{ type:'pmi',  label:'ISM 제조업 PMI',  key:'ism_mfg' }],
+  '2026-09-04': [{ type:'jobs', label:'고용보고서 (NFP)', key:'nfp' }],
+  '2026-09-11': [{ type:'cpi',  label:'CPI 발표',        key:'cpi' }],
+  '2026-09-12': [{ type:'cpi',  label:'PPI 발표',        key:'ppi' }],
+  '2026-09-16': [{ type:'retail', label:'소매판매',       key:'retail' }],
+  '2026-09-17': [{ type:'fomc', label:'🏛️ FOMC 금리결정', key:'fomc' }],
+  '2026-09-25': [{ type:'gdp',  label:'GDP 확정치(Q2)',  key:'gdp' }],
+  '2026-09-26': [{ type:'cpi',  label:'PCE 물가지수',    key:'pce' }],
+  '2026-09-30': [{ type:'pmi',  label:'시카고 PMI',      key:'pmi_chi' }],
+
+  // ── OCTOBER 2026 ──
+  '2026-10-01': [{ type:'pmi',  label:'ISM 제조업 PMI',  key:'ism_mfg' }],
+  '2026-10-02': [{ type:'jobs', label:'고용보고서 (NFP)', key:'nfp' }],
+  '2026-10-09': [{ type:'cpi',  label:'CPI 발표',        key:'cpi' }],
+  '2026-10-13': [{ type:'retail', label:'소매판매',       key:'retail' }],
+  '2026-10-14': [{ type:'earnings', label:'💼 JP모건 등 금융주', key:'earnings_bank' }],
+  '2026-10-15': [{ type:'cpi',  label:'PPI 발표',        key:'ppi' }],
+  '2026-10-21': [{ type:'earnings', label:'💼 테슬라 실적', key:'earnings_tech' }],
+  '2026-10-27': [{ type:'earnings', label:'💼 알파벳·아마존·메타', key:'earnings_mag7' }],
+  '2026-10-29': [{ type:'fomc', label:'🏛️ FOMC 금리결정', key:'fomc' }],
+  '2026-10-30': [{ type:'gdp',  label:'GDP 속보치(Q3)',  key:'gdp' }],
+  '2026-10-31': [{ type:'cpi',  label:'PCE 물가지수',    key:'pce' }],
+
+  // ── NOVEMBER 2026 ──
+  '2026-11-03': [{ type:'pmi',  label:'ISM 서비스 PMI',  key:'ism_svc' }],
+  '2026-11-06': [{ type:'jobs', label:'고용보고서 (NFP)', key:'nfp' }],
+  '2026-11-11': [{ type:'holiday', label:'🏛️ 재향군인의날 휴장', key:'holiday' }],
+  '2026-11-13': [{ type:'cpi',  label:'CPI 발표',        key:'cpi' }],
+  '2026-11-14': [{ type:'cpi',  label:'PPI 발표',        key:'ppi' }],
+  '2026-11-17': [{ type:'retail', label:'소매판매',       key:'retail' }],
+  '2026-11-18': [{ type:'earnings', label:'💼 엔비디아 실적', key:'earnings_nvda' }],
+  '2026-11-25': [{ type:'holiday', label:'🏛️ 추수감사절 휴장', key:'holiday' }],
+  '2026-11-26': [{ type:'holiday', label:'블랙프라이데이 단축', key:'holiday' }],
+  '2026-11-25': [{ type:'cpi',  label:'PCE 물가지수',    key:'pce' }],
+
+  // ── DECEMBER 2026 ──
+  '2026-12-01': [{ type:'pmi',  label:'ISM 제조업 PMI',  key:'ism_mfg' }],
+  '2026-12-04': [{ type:'jobs', label:'고용보고서 (NFP)', key:'nfp' }],
+  '2026-12-10': [{ type:'cpi',  label:'CPI 발표',        key:'cpi' }],
+  '2026-12-11': [{ type:'cpi',  label:'PPI 발표',        key:'ppi' }],
+  '2026-12-15': [{ type:'retail', label:'소매판매',       key:'retail' }],
+  '2026-12-16': [{ type:'fomc', label:'🏛️ FOMC 금리결정', key:'fomc' }],
+  '2026-12-19': [{ type:'cpi',  label:'PCE 물가지수',    key:'pce' }],
+  '2026-12-23': [{ type:'gdp',  label:'GDP 확정치(Q3)',  key:'gdp' }],
+  '2026-12-25': [{ type:'holiday', label:'🎄 크리스마스 휴장', key:'holiday' }],
+  '2026-12-31': [{ type:'pmi',  label:'시카고 PMI',      key:'pmi_chi' }],
+};
+
+// ─────────────────────────────────────────────
+// INVESTMENT GUIDES
+// ─────────────────────────────────────────────
+const GUIDES = {
+  cpi: {
+    title: 'CPI (소비자물가지수) 발표',
+    scenarios: [
+      {
+        label: '✅ 예상 하회 — 인플레 둔화 (불장 시그널)',
+        type: 'bull',
+        note: '금리 인하 기대감 상승. 성장주·기술주가 가장 빠르게 반응. 레버리지 ETF 단기 진입 고려.',
+        etfs: [
+          { ticker:'TQQQ', name:'나스닥3배', action:'🔥 적극매수', cls:'fire' },
+          { ticker:'UPRO', name:'S&P3배', action:'🔥 적극매수', cls:'fire' },
+          { ticker:'QQQ', name:'나스닥100', action:'🔥 적극매수', cls:'fire' },
+          { ticker:'SPY', name:'S&P500', action:'✅ 매수', cls:'buy' },
+          { ticker:'SOXL', name:'반도체3배', action:'✅ 매수', cls:'buy' },
+          { ticker:'ARKK', name:'혁신성장', action:'✅ 매수', cls:'buy' },
+          { ticker:'XLK', name:'기술섹터', action:'✅ 매수', cls:'buy' },
+          { ticker:'SMH', name:'반도체', action:'✅ 매수', cls:'buy' },
+          { ticker:'GLD', name:'금ETF', action:'👀 관망', cls:'watch' },
+          { ticker:'TLT', name:'장기채', action:'✅ 매수', cls:'buy' },
+          { ticker:'SCHD', name:'배당성장', action:'👀 관망', cls:'watch' },
+          { ticker:'BIL', name:'단기국채', action:'⚠️ 축소', cls:'cut' },
+        ]
+      },
+      {
+        label: '⚠️ 예상 상회 — 인플레 지속 (하방 리스크)',
+        type: 'bear',
+        note: '금리 인하 기대 후퇴. 성장주 밸류에이션 압박. 방어주·원자재·단기채로 포트폴리오 재편 고려.',
+        etfs: [
+          { ticker:'TQQQ', name:'나스닥3배', action:'⚠️ 축소', cls:'cut' },
+          { ticker:'UPRO', name:'S&P3배', action:'⚠️ 축소', cls:'cut' },
+          { ticker:'QQQ', name:'나스닥100', action:'⚠️ 축소', cls:'cut' },
+          { ticker:'GLD', name:'금ETF', action:'🔥 적극매수', cls:'fire' },
+          { ticker:'IAU', name:'금ETF2', action:'✅ 매수', cls:'buy' },
+          { ticker:'XLE', name:'에너지', action:'✅ 매수', cls:'buy' },
+          { ticker:'XLP', name:'필수소비재', action:'✅ 매수', cls:'buy' },
+          { ticker:'XLV', name:'헬스케어', action:'✅ 매수', cls:'buy' },
+          { ticker:'SCHD', name:'배당성장', action:'✅ 매수', cls:'buy' },
+          { ticker:'VYM', name:'고배당', action:'✅ 매수', cls:'buy' },
+          { ticker:'BIL', name:'단기국채', action:'🔥 적극매수', cls:'fire' },
+          { ticker:'TLT', name:'장기채', action:'⚠️ 축소', cls:'cut' },
+        ]
+      }
+    ]
+  },
+  ppi: {
+    title: 'PPI (생산자물가지수) 발표',
+    scenarios: [
+      {
+        label: '✅ PPI 하락 — 기업 마진 개선 기대',
+        type: 'bull',
+        note: 'PPI 하락은 CPI 선행지표로, 기업 원가부담 감소를 의미. 제조업·반도체 업종 긍정적.',
+        etfs: [
+          { ticker:'QQQ', name:'나스닥100', action:'✅ 매수', cls:'buy' },
+          { ticker:'SMH', name:'반도체', action:'✅ 매수', cls:'buy' },
+          { ticker:'XLI', name:'산업재', action:'✅ 매수', cls:'buy' },
+          { ticker:'SPY', name:'S&P500', action:'✅ 매수', cls:'buy' },
+          { ticker:'TQQQ', name:'나스닥3배', action:'👀 관망', cls:'watch' },
+          { ticker:'GLD', name:'금ETF', action:'👀 관망', cls:'watch' },
+          { ticker:'BIL', name:'단기국채', action:'⚠️ 축소', cls:'cut' },
+        ]
+      },
+      {
+        label: '⚠️ PPI 상승 — 비용 압박 지속',
+        type: 'bear',
+        note: '기업 마진 훼손 우려. 소비재·유틸리티 주의. 원자재 ETF 상대적 강세 가능.',
+        etfs: [
+          { ticker:'GLD', name:'금ETF', action:'✅ 매수', cls:'buy' },
+          { ticker:'XLE', name:'에너지', action:'✅ 매수', cls:'buy' },
+          { ticker:'PDBC', name:'원자재', action:'✅ 매수', cls:'buy' },
+          { ticker:'XLP', name:'필수소비재', action:'👀 관망', cls:'watch' },
+          { ticker:'QQQ', name:'나스닥100', action:'👀 관망', cls:'watch' },
+          { ticker:'TQQQ', name:'나스닥3배', action:'⚠️ 축소', cls:'cut' },
+        ]
+      }
+    ]
+  },
+  pce: {
+    title: 'PCE 물가지수 (연준 선호 인플레 지표)',
+    scenarios: [
+      {
+        label: '✅ PCE 둔화 — 연준 정책 전환 기대',
+        type: 'bull',
+        note: '연준이 가장 중시하는 인플레 지표. 하회 시 금리 인하 기대가 급등하며 리스크 온 랠리 가능.',
+        etfs: [
+          { ticker:'TQQQ', name:'나스닥3배', action:'🔥 적극매수', cls:'fire' },
+          { ticker:'SOXL', name:'반도체3배', action:'🔥 적극매수', cls:'fire' },
+          { ticker:'QQQ', name:'나스닥100', action:'✅ 매수', cls:'buy' },
+          { ticker:'SPY', name:'S&P500', action:'✅ 매수', cls:'buy' },
+          { ticker:'ARKK', name:'혁신성장', action:'✅ 매수', cls:'buy' },
+          { ticker:'TLT', name:'장기채', action:'✅ 매수', cls:'buy' },
+          { ticker:'GLD', name:'금ETF', action:'✅ 매수', cls:'buy' },
+          { ticker:'BIL', name:'단기국채', action:'⚠️ 축소', cls:'cut' },
+        ]
+      },
+      {
+        label: '⚠️ PCE 가속 — 금리 동결/인상 우려',
+        type: 'bear',
+        note: '연준 비둘기 전환 가능성 후퇴. 고금리 장기화 시나리오 재부각.',
+        etfs: [
+          { ticker:'BIL', name:'단기국채', action:'🔥 적극매수', cls:'fire' },
+          { ticker:'GLD', name:'금ETF', action:'✅ 매수', cls:'buy' },
+          { ticker:'XLP', name:'필수소비재', action:'✅ 매수', cls:'buy' },
+          { ticker:'SCHD', name:'배당성장', action:'✅ 매수', cls:'buy' },
+          { ticker:'QQQ', name:'나스닥100', action:'⚠️ 축소', cls:'cut' },
+          { ticker:'TQQQ', name:'나스닥3배', action:'⚠️ 축소', cls:'cut' },
+          { ticker:'TLT', name:'장기채', action:'⚠️ 축소', cls:'cut' },
+        ]
+      }
+    ]
+  },
+  fomc: {
+    title: '🏛️ FOMC 금리결정',
+    scenarios: [
+      {
+        label: '🎯 금리 인하 — 최강 불장 시그널',
+        type: 'bull',
+        note: '연준 피벗 확인. 역사적으로 첫 인하 이후 나스닥 평균 +25% 상승. 공격적 포지션 진입 적기.',
+        etfs: [
+          { ticker:'TQQQ', name:'나스닥3배', action:'🔥 적극매수', cls:'fire' },
+          { ticker:'SOXL', name:'반도체3배', action:'🔥 적극매수', cls:'fire' },
+          { ticker:'UPRO', name:'S&P3배', action:'🔥 적극매수', cls:'fire' },
+          { ticker:'QQQ', name:'나스닥100', action:'🔥 적극매수', cls:'fire' },
+          { ticker:'SPY', name:'S&P500', action:'✅ 매수', cls:'buy' },
+          { ticker:'ARKK', name:'혁신성장', action:'✅ 매수', cls:'buy' },
+          { ticker:'SMH', name:'반도체', action:'✅ 매수', cls:'buy' },
+          { ticker:'TLT', name:'장기채', action:'✅ 매수', cls:'buy' },
+          { ticker:'GLD', name:'금ETF', action:'✅ 매수', cls:'buy' },
+          { ticker:'SCHD', name:'배당성장', action:'✅ 매수', cls:'buy' },
+          { ticker:'BIL', name:'단기국채', action:'⚠️ 축소', cls:'cut' },
+          { ticker:'SHY', name:'단기채', action:'⚠️ 축소', cls:'cut' },
+        ]
+      },
+      {
+        label: '🔄 금리 동결 — 시장 반응은 발언에 달려',
+        type: 'neutral',
+        note: '동결 자체보다 점도표·파월 발언이 핵심. 비둘기 발언 시 상승, 매파 발언 시 하락.',
+        etfs: [
+          { ticker:'SPY', name:'S&P500', action:'👀 관망', cls:'watch' },
+          { ticker:'QQQ', name:'나스닥100', action:'👀 관망', cls:'watch' },
+          { ticker:'GLD', name:'금ETF', action:'👀 관망', cls:'watch' },
+          { ticker:'BIL', name:'단기국채', action:'👀 관망', cls:'watch' },
+          { ticker:'TQQQ', name:'나스닥3배', action:'⚠️ 주의', cls:'cut' },
+          { ticker:'SOXL', name:'반도체3배', action:'⚠️ 주의', cls:'cut' },
+        ]
+      },
+      {
+        label: '❌ 금리 인상 — 리스크 오프',
+        type: 'bear',
+        note: '예상치 못한 인상은 시장 충격. 현금 비중 확대, 레버리지 즉시 청산 고려.',
+        etfs: [
+          { ticker:'BIL', name:'단기국채', action:'🔥 적극매수', cls:'fire' },
+          { ticker:'SHY', name:'단기채', action:'🔥 적극매수', cls:'fire' },
+          { ticker:'GLD', name:'금ETF', action:'✅ 매수', cls:'buy' },
+          { ticker:'XLP', name:'필수소비재', action:'✅ 매수', cls:'buy' },
+          { ticker:'XLV', name:'헬스케어', action:'✅ 매수', cls:'buy' },
+          { ticker:'TQQQ', name:'나스닥3배', action:'⚠️ 축소', cls:'cut' },
+          { ticker:'SOXL', name:'반도체3배', action:'⚠️ 축소', cls:'cut' },
+          { ticker:'UPRO', name:'S&P3배', action:'⚠️ 축소', cls:'cut' },
+          { ticker:'ARKK', name:'혁신성장', action:'⚠️ 축소', cls:'cut' },
+          { ticker:'TLT', name:'장기채', action:'⚠️ 축소', cls:'cut' },
+        ]
+      }
+    ]
+  },
+  fomc_min: {
+    title: 'FOMC 의사록 공개',
+    scenarios: [
+      {
+        label: '✅ 비둘기 성향 의사록',
+        type: 'bull',
+        note: '위원 다수가 인하 필요성 논의했다면 강세. QQQ·TLT 동반 상승 패턴.',
+        etfs: [
+          { ticker:'QQQ', name:'나스닥100', action:'✅ 매수', cls:'buy' },
+          { ticker:'TLT', name:'장기채', action:'✅ 매수', cls:'buy' },
+          { ticker:'TQQQ', name:'나스닥3배', action:'👀 관망', cls:'watch' },
+          { ticker:'BIL', name:'단기국채', action:'⚠️ 축소', cls:'cut' },
+        ]
+      },
+      {
+        label: '⚠️ 매파 성향 의사록',
+        type: 'bear',
+        note: '인플레 지속 우려 논의 시 금리 인하 기대 후퇴.',
+        etfs: [
+          { ticker:'GLD', name:'금ETF', action:'✅ 매수', cls:'buy' },
+          { ticker:'BIL', name:'단기국채', action:'✅ 매수', cls:'buy' },
+          { ticker:'XLP', name:'필수소비재', action:'✅ 매수', cls:'buy' },
+          { ticker:'QQQ', name:'나스닥100', action:'👀 관망', cls:'watch' },
+          { ticker:'TQQQ', name:'나스닥3배', action:'⚠️ 축소', cls:'cut' },
+        ]
+      }
+    ]
+  },
+  jackson: {
+    title: '🏔️ 잭슨홀 심포지엄',
+    scenarios: [
+      {
+        label: '🕊️ 파월 비둘기 발언 — 피벗 시그널',
+        type: 'bull',
+        note: '역사적으로 잭슨홀 비둘기 발언 후 S&P500 평균 +3% 당일 상승. 2024년 패턴 참고.',
+        etfs: [
+          { ticker:'TQQQ', name:'나스닥3배', action:'🔥 적극매수', cls:'fire' },
+          { ticker:'SOXL', name:'반도체3배', action:'🔥 적극매수', cls:'fire' },
+          { ticker:'QQQ', name:'나스닥100', action:'🔥 적극매수', cls:'fire' },
+          { ticker:'SPY', name:'S&P500', action:'✅ 매수', cls:'buy' },
+          { ticker:'TLT', name:'장기채', action:'✅ 매수', cls:'buy' },
+          { ticker:'GLD', name:'금ETF', action:'✅ 매수', cls:'buy' },
+          { ticker:'ARKK', name:'혁신성장', action:'✅ 매수', cls:'buy' },
+          { ticker:'BIL', name:'단기국채', action:'⚠️ 축소', cls:'cut' },
+        ]
+      },
+      {
+        label: '🦅 매파 발언 — 고금리 장기화',
+        type: 'bear',
+        note: '2022년 잭슨홀 패턴 재현 우려. 나스닥 단기 -5%~10% 가능. 레버리지 즉시 청산.',
+        etfs: [
+          { ticker:'BIL', name:'단기국채', action:'🔥 적극매수', cls:'fire' },
+          { ticker:'GLD', name:'금ETF', action:'✅ 매수', cls:'buy' },
+          { ticker:'XLP', name:'필수소비재', action:'✅ 매수', cls:'buy' },
+          { ticker:'XLV', name:'헬스케어', action:'✅ 매수', cls:'buy' },
+          { ticker:'SCHD', name:'배당성장', action:'✅ 매수', cls:'buy' },
+          { ticker:'TQQQ', name:'나스닥3배', action:'⚠️ 즉시청산', cls:'cut' },
+          { ticker:'SOXL', name:'반도체3배', action:'⚠️ 즉시청산', cls:'cut' },
+          { ticker:'QQQ', name:'나스닥100', action:'⚠️ 축소', cls:'cut' },
+          { ticker:'ARKK', name:'혁신성장', action:'⚠️ 축소', cls:'cut' },
+          { ticker:'TLT', name:'장기채', action:'⚠️ 축소', cls:'cut' },
+        ]
+      }
+    ]
+  },
+  nfp: {
+    title: '📊 고용보고서 (Non-Farm Payrolls)',
+    scenarios: [
+      {
+        label: '⚠️ 강한 고용 — 금리 인하 기대 후퇴',
+        type: 'neutral',
+        note: '고용이 너무 좋으면 연준이 인하를 서두를 필요 없다. 금리 동결 장기화 우려.',
+        etfs: [
+          { ticker:'XLF', name:'금융섹터', action:'✅ 매수', cls:'buy' },
+          { ticker:'XLE', name:'에너지', action:'✅ 매수', cls:'buy' },
+          { ticker:'GLD', name:'금ETF', action:'👀 관망', cls:'watch' },
+          { ticker:'SPY', name:'S&P500', action:'👀 관망', cls:'watch' },
+          { ticker:'QQQ', name:'나스닥100', action:'👀 관망', cls:'watch' },
+          { ticker:'TLT', name:'장기채', action:'⚠️ 축소', cls:'cut' },
+          { ticker:'TQQQ', name:'나스닥3배', action:'⚠️ 주의', cls:'cut' },
+        ]
+      },
+      {
+        label: '✅ 고용 둔화 — 금리 인하 기대 상승',
+        type: 'bull',
+        note: '고용 냉각은 연준 피벗 기대를 높임. 성장주·채권 동반 강세 패턴.',
+        etfs: [
+          { ticker:'TQQQ', name:'나스닥3배', action:'🔥 적극매수', cls:'fire' },
+          { ticker:'QQQ', name:'나스닥100', action:'✅ 매수', cls:'buy' },
+          { ticker:'TLT', name:'장기채', action:'✅ 매수', cls:'buy' },
+          { ticker:'ARKK', name:'혁신성장', action:'✅ 매수', cls:'buy' },
+          { ticker:'SPY', name:'S&P500', action:'✅ 매수', cls:'buy' },
+          { ticker:'GLD', name:'금ETF', action:'✅ 매수', cls:'buy' },
+          { ticker:'BIL', name:'단기국채', action:'⚠️ 축소', cls:'cut' },
+        ]
+      },
+      {
+        label: '🚨 실업률 급등 — 경기침체 우려',
+        type: 'bear',
+        note: '실업률 +0.5%p 이상 급등은 경기침체 신호. 단기 현금화, 방어주 비중 확대.',
+        etfs: [
+          { ticker:'GLD', name:'금ETF', action:'🔥 적극매수', cls:'fire' },
+          { ticker:'BIL', name:'단기국채', action:'🔥 적극매수', cls:'fire' },
+          { ticker:'XLP', name:'필수소비재', action:'✅ 매수', cls:'buy' },
+          { ticker:'XLV', name:'헬스케어', action:'✅ 매수', cls:'buy' },
+          { ticker:'VYM', name:'고배당', action:'✅ 매수', cls:'buy' },
+          { ticker:'TQQQ', name:'나스닥3배', action:'⚠️ 즉시청산', cls:'cut' },
+          { ticker:'SOXL', name:'반도체3배', action:'⚠️ 즉시청산', cls:'cut' },
+          { ticker:'UPRO', name:'S&P3배', action:'⚠️ 즉시청산', cls:'cut' },
+        ]
+      }
+    ]
+  },
+  gdp: {
+    title: 'GDP 성장률 발표',
+    scenarios: [
+      {
+        label: '✅ GDP 예상 상회 — 경기 견조',
+        type: 'bull',
+        note: '소비·투자 견조함 확인. 경기민감주·산업재 강세. 침체 우려 해소.',
+        etfs: [
+          { ticker:'SPY', name:'S&P500', action:'✅ 매수', cls:'buy' },
+          { ticker:'QQQ', name:'나스닥100', action:'✅ 매수', cls:'buy' },
+          { ticker:'XLI', name:'산업재', action:'✅ 매수', cls:'buy' },
+          { ticker:'XLF', name:'금융섹터', action:'✅ 매수', cls:'buy' },
+          { ticker:'XLE', name:'에너지', action:'✅ 매수', cls:'buy' },
+          { ticker:'GLD', name:'금ETF', action:'👀 관망', cls:'watch' },
+          { ticker:'TLT', name:'장기채', action:'⚠️ 축소', cls:'cut' },
+        ]
+      },
+      {
+        label: '⚠️ GDP 예상 하회 — 경기둔화 시그널',
+        type: 'bear',
+        note: '연속 마이너스 시 기술적 침체. 방어주·금·채권으로 리밸런싱.',
+        etfs: [
+          { ticker:'GLD', name:'금ETF', action:'🔥 적극매수', cls:'fire' },
+          { ticker:'TLT', name:'장기채', action:'✅ 매수', cls:'buy' },
+          { ticker:'XLV', name:'헬스케어', action:'✅ 매수', cls:'buy' },
+          { ticker:'XLP', name:'필수소비재', action:'✅ 매수', cls:'buy' },
+          { ticker:'SCHD', name:'배당성장', action:'✅ 매수', cls:'buy' },
+          { ticker:'TQQQ', name:'나스닥3배', action:'⚠️ 축소', cls:'cut' },
+          { ticker:'SOXL', name:'반도체3배', action:'⚠️ 축소', cls:'cut' },
+        ]
+      }
+    ]
+  },
+  retail: {
+    title: '🛒 소매판매 지표',
+    scenarios: [
+      {
+        label: '✅ 소매판매 강세 — 소비 견조',
+        type: 'bull',
+        note: '미국 소비는 GDP의 70%. 소매 강세는 경기 견조 확인. 소비재·기술주 동반 상승.',
+        etfs: [
+          { ticker:'XLY', name:'임의소비재', action:'✅ 매수', cls:'buy' },
+          { ticker:'SPY', name:'S&P500', action:'✅ 매수', cls:'buy' },
+          { ticker:'QQQ', name:'나스닥100', action:'✅ 매수', cls:'buy' },
+          { ticker:'XLK', name:'기술섹터', action:'✅ 매수', cls:'buy' },
+          { ticker:'GLD', name:'금ETF', action:'👀 관망', cls:'watch' },
+          { ticker:'TLT', name:'장기채', action:'⚠️ 축소', cls:'cut' },
+        ]
+      },
+      {
+        label: '⚠️ 소매판매 부진 — 소비 위축',
+        type: 'bear',
+        note: '소비 위축은 기업 실적 하방 압력. 필수소비재·배당주로 방어.',
+        etfs: [
+          { ticker:'XLP', name:'필수소비재', action:'✅ 매수', cls:'buy' },
+          { ticker:'XLV', name:'헬스케어', action:'✅ 매수', cls:'buy' },
+          { ticker:'SCHD', name:'배당성장', action:'✅ 매수', cls:'buy' },
+          { ticker:'GLD', name:'금ETF', action:'✅ 매수', cls:'buy' },
+          { ticker:'QQQ', name:'나스닥100', action:'👀 관망', cls:'watch' },
+          { ticker:'XLY', name:'임의소비재', action:'⚠️ 축소', cls:'cut' },
+        ]
+      }
+    ]
+  },
+  ism_mfg: {
+    title: '🏭 ISM 제조업 PMI',
+    scenarios: [
+      {
+        label: '✅ 50 이상 — 제조업 확장',
+        type: 'bull',
+        note: '기준선 50 상회는 제조업 경기 확장. 산업재·소재·반도체 장비주 강세.',
+        etfs: [
+          { ticker:'XLI', name:'산업재', action:'✅ 매수', cls:'buy' },
+          { ticker:'SMH', name:'반도체', action:'✅ 매수', cls:'buy' },
+          { ticker:'XLB', name:'소재', action:'✅ 매수', cls:'buy' },
+          { ticker:'SPY', name:'S&P500', action:'✅ 매수', cls:'buy' },
+          { ticker:'GLD', name:'금ETF', action:'👀 관망', cls:'watch' },
+        ]
+      },
+      {
+        label: '⚠️ 50 미만 — 제조업 위축',
+        type: 'bear',
+        note: '장기 50 이하 유지 시 경기침체 선행. 방어 포지션 강화.',
+        etfs: [
+          { ticker:'GLD', name:'금ETF', action:'✅ 매수', cls:'buy' },
+          { ticker:'XLP', name:'필수소비재', action:'✅ 매수', cls:'buy' },
+          { ticker:'TLT', name:'장기채', action:'✅ 매수', cls:'buy' },
+          { ticker:'XLI', name:'산업재', action:'⚠️ 축소', cls:'cut' },
+          { ticker:'SMH', name:'반도체', action:'👀 관망', cls:'watch' },
+        ]
+      }
+    ]
+  },
+  ism_svc: {
+    title: '🏢 ISM 서비스 PMI',
+    scenarios: [
+      {
+        label: '✅ 50 이상 — 서비스업 확장',
+        type: 'bull',
+        note: '미국 경제의 70%가 서비스업. 서비스 PMI 강세는 경기 낙관론 강화.',
+        etfs: [
+          { ticker:'SPY', name:'S&P500', action:'✅ 매수', cls:'buy' },
+          { ticker:'QQQ', name:'나스닥100', action:'✅ 매수', cls:'buy' },
+          { ticker:'XLF', name:'금융섹터', action:'✅ 매수', cls:'buy' },
+          { ticker:'XLK', name:'기술섹터', action:'✅ 매수', cls:'buy' },
+          { ticker:'GLD', name:'금ETF', action:'👀 관망', cls:'watch' },
+        ]
+      },
+      {
+        label: '⚠️ 50 미만 — 서비스업 위축',
+        type: 'bear',
+        note: '서비스업 위축은 경기침체에 근접한 신호. 안전자산 비중 확대.',
+        etfs: [
+          { ticker:'GLD', name:'금ETF', action:'🔥 적극매수', cls:'fire' },
+          { ticker:'BIL', name:'단기국채', action:'✅ 매수', cls:'buy' },
+          { ticker:'XLP', name:'필수소비재', action:'✅ 매수', cls:'buy' },
+          { ticker:'QQQ', name:'나스닥100', action:'⚠️ 축소', cls:'cut' },
+          { ticker:'TQQQ', name:'나스닥3배', action:'⚠️ 즉시청산', cls:'cut' },
+        ]
+      }
+    ]
+  },
+  indprod: {
+    title: '🏗️ 산업생산 지수',
+    scenarios: [
+      {
+        label: '✅ 산업생산 증가',
+        type: 'bull',
+        note: '설비 가동률 상승, 생산 확대. 산업재·에너지 섹터 긍정적.',
+        etfs: [
+          { ticker:'XLI', name:'산업재', action:'✅ 매수', cls:'buy' },
+          { ticker:'XLE', name:'에너지', action:'✅ 매수', cls:'buy' },
+          { ticker:'SMH', name:'반도체', action:'✅ 매수', cls:'buy' },
+          { ticker:'SPY', name:'S&P500', action:'✅ 매수', cls:'buy' },
+        ]
+      },
+      {
+        label: '⚠️ 산업생산 감소',
+        type: 'bear',
+        note: '생산 위축은 설비투자 감소의 선행. 방어적 포지션 고려.',
+        etfs: [
+          { ticker:'GLD', name:'금ETF', action:'✅ 매수', cls:'buy' },
+          { ticker:'XLP', name:'필수소비재', action:'✅ 매수', cls:'buy' },
+          { ticker:'TLT', name:'장기채', action:'✅ 매수', cls:'buy' },
+          { ticker:'XLI', name:'산업재', action:'⚠️ 축소', cls:'cut' },
+        ]
+      }
+    ]
+  },
+  pmi_chi: {
+    title: '📍 시카고 PMI',
+    scenarios: [
+      {
+        label: '✅ 50 이상 — 중부 제조업 확장',
+        type: 'bull',
+        note: '전국 ISM의 선행지표. 50 상회 지속 시 제조업 강세 확인.',
+        etfs: [
+          { ticker:'XLI', name:'산업재', action:'✅ 매수', cls:'buy' },
+          { ticker:'SPY', name:'S&P500', action:'✅ 매수', cls:'buy' },
+          { ticker:'SMH', name:'반도체', action:'👀 관망', cls:'watch' },
+        ]
+      },
+      {
+        label: '⚠️ 50 미만 — 경기 신중론',
+        type: 'bear',
+        note: '연속 50 이하 시 ISM 제조업 약세 전조. 포트폴리오 점검 시점.',
+        etfs: [
+          { ticker:'GLD', name:'금ETF', action:'✅ 매수', cls:'buy' },
+          { ticker:'BIL', name:'단기국채', action:'✅ 매수', cls:'buy' },
+          { ticker:'XLI', name:'산업재', action:'⚠️ 축소', cls:'cut' },
+        ]
+      }
+    ]
+  },
+  earnings_bank: {
+    title: '💼 금융주 실적발표',
+    scenarios: [
+      {
+        label: '✅ 어닝 서프라이즈 — 순이자마진 개선',
+        type: 'bull',
+        note: '대형 은행 실적 호조는 경기 낙관론 확산. S&P500 랠리의 도화선.',
+        etfs: [
+          { ticker:'XLF', name:'금융섹터', action:'🔥 적극매수', cls:'fire' },
+          { ticker:'SPY', name:'S&P500', action:'✅ 매수', cls:'buy' },
+          { ticker:'KRE', name:'지역은행', action:'✅ 매수', cls:'buy' },
+          { ticker:'QQQ', name:'나스닥100', action:'✅ 매수', cls:'buy' },
+          { ticker:'GLD', name:'금ETF', action:'👀 관망', cls:'watch' },
+          { ticker:'TLT', name:'장기채', action:'⚠️ 축소', cls:'cut' },
+        ]
+      },
+      {
+        label: '⚠️ 어닝 쇼크 — 대손충당금 증가',
+        type: 'bear',
+        note: '은행 실적 쇼크는 신용 위험 신호. 방어적 포지션 전환.',
+        etfs: [
+          { ticker:'GLD', name:'금ETF', action:'✅ 매수', cls:'buy' },
+          { ticker:'TLT', name:'장기채', action:'✅ 매수', cls:'buy' },
+          { ticker:'XLP', name:'필수소비재', action:'✅ 매수', cls:'buy' },
+          { ticker:'XLF', name:'금융섹터', action:'⚠️ 축소', cls:'cut' },
+          { ticker:'KRE', name:'지역은행', action:'⚠️ 즉시축소', cls:'cut' },
+        ]
+      }
+    ]
+  },
+  earnings_tech: {
+    title: '💻 기술·성장주 실적발표',
+    scenarios: [
+      {
+        label: '🚀 어닝 서프라이즈 + 가이던스 상향',
+        type: 'bull',
+        note: '나스닥 랠리의 핵심 촉매. 특히 가이던스 상향이 주가 급등의 핵심.',
+        etfs: [
+          { ticker:'TQQQ', name:'나스닥3배', action:'🔥 적극매수', cls:'fire' },
+          { ticker:'SOXL', name:'반도체3배', action:'🔥 적극매수', cls:'fire' },
+          { ticker:'QQQ', name:'나스닥100', action:'🔥 적극매수', cls:'fire' },
+          { ticker:'XLK', name:'기술섹터', action:'✅ 매수', cls:'buy' },
+          { ticker:'SMH', name:'반도체', action:'✅ 매수', cls:'buy' },
+          { ticker:'ARKK', name:'혁신성장', action:'✅ 매수', cls:'buy' },
+          { ticker:'IGV', name:'소프트웨어', action:'✅ 매수', cls:'buy' },
+          { ticker:'BIL', name:'단기국채', action:'⚠️ 축소', cls:'cut' },
+        ]
+      },
+      {
+        label: '⚠️ 어닝 쇼크 / 가이던스 하향',
+        type: 'bear',
+        note: '기술주 실적 실망 → 나스닥 -5%~15% 급락 가능. 레버리지 즉시 청산 우선.',
+        etfs: [
+          { ticker:'BIL', name:'단기국채', action:'🔥 적극매수', cls:'fire' },
+          { ticker:'GLD', name:'금ETF', action:'✅ 매수', cls:'buy' },
+          { ticker:'XLP', name:'필수소비재', action:'✅ 매수', cls:'buy' },
+          { ticker:'TQQQ', name:'나스닥3배', action:'⚠️ 즉시청산', cls:'cut' },
+          { ticker:'SOXL', name:'반도체3배', action:'⚠️ 즉시청산', cls:'cut' },
+          { ticker:'QQQ', name:'나스닥100', action:'⚠️ 축소', cls:'cut' },
+          { ticker:'XLK', name:'기술섹터', action:'⚠️ 축소', cls:'cut' },
+        ]
+      }
+    ]
+  },
+  earnings_nvda: {
+    title: '🟢 엔비디아(NVDA) 실적발표',
+    scenarios: [
+      {
+        label: '🚀 데이터센터 매출 폭발 + 가이던스 대폭 상향',
+        type: 'bull',
+        note: 'AI 랠리의 심장. NVDA 서프라이즈는 반도체 전체 섹터와 나스닥을 끌어올림.',
+        etfs: [
+          { ticker:'SOXL', name:'반도체3배', action:'🔥 적극매수', cls:'fire' },
+          { ticker:'TQQQ', name:'나스닥3배', action:'🔥 적극매수', cls:'fire' },
+          { ticker:'SMH', name:'반도체', action:'🔥 적극매수', cls:'fire' },
+          { ticker:'SOXX', name:'반도체ETF', action:'✅ 매수', cls:'buy' },
+          { ticker:'QQQ', name:'나스닥100', action:'✅ 매수', cls:'buy' },
+          { ticker:'XLK', name:'기술섹터', action:'✅ 매수', cls:'buy' },
+          { ticker:'ARKK', name:'혁신성장', action:'✅ 매수', cls:'buy' },
+          { ticker:'BIL', name:'단기국채', action:'⚠️ 축소', cls:'cut' },
+        ]
+      },
+      {
+        label: '⚠️ 공급망 이슈 / AI 수요 둔화 우려',
+        type: 'bear',
+        note: 'NVDA 실망은 AI 테마 전체에 찬물. 반도체 섹터 급락 가능.',
+        etfs: [
+          { ticker:'GLD', name:'금ETF', action:'✅ 매수', cls:'buy' },
+          { ticker:'BIL', name:'단기국채', action:'✅ 매수', cls:'buy' },
+          { ticker:'SOXL', name:'반도체3배', action:'⚠️ 즉시청산', cls:'cut' },
+          { ticker:'SMH', name:'반도체', action:'⚠️ 축소', cls:'cut' },
+          { ticker:'TQQQ', name:'나스닥3배', action:'⚠️ 축소', cls:'cut' },
+          { ticker:'ARKK', name:'혁신성장', action:'⚠️ 축소', cls:'cut' },
+        ]
+      }
+    ]
+  },
+  earnings_mag7: {
+    title: '💰 빅테크 실적 (알파벳·아마존·메타)',
+    scenarios: [
+      {
+        label: '🚀 3사 모두 서프라이즈 + AI 투자 확대',
+        type: 'bull',
+        note: '매그니피센트7 핵심 3사 동반 서프라이즈. AI 설비투자 확대 발표 시 반도체·클라우드 동반 급등.',
+        etfs: [
+          { ticker:'TQQQ', name:'나스닥3배', action:'🔥 적극매수', cls:'fire' },
+          { ticker:'QQQ', name:'나스닥100', action:'🔥 적극매수', cls:'fire' },
+          { ticker:'SOXL', name:'반도체3배', action:'✅ 매수', cls:'buy' },
+          { ticker:'XLK', name:'기술섹터', action:'✅ 매수', cls:'buy' },
+          { ticker:'IGV', name:'소프트웨어', action:'✅ 매수', cls:'buy' },
+          { ticker:'SMH', name:'반도체', action:'✅ 매수', cls:'buy' },
+          { ticker:'BIL', name:'단기국채', action:'⚠️ 축소', cls:'cut' },
+        ]
+      },
+      {
+        label: '⚠️ 광고 수익 둔화 / 클라우드 성장 실망',
+        type: 'bear',
+        note: '매크로 소비 둔화 반영. 광고·클라우드 성장 실망 시 기술주 전반 하락.',
+        etfs: [
+          { ticker:'GLD', name:'금ETF', action:'✅ 매수', cls:'buy' },
+          { ticker:'BIL', name:'단기국채', action:'✅ 매수', cls:'buy' },
+          { ticker:'XLP', name:'필수소비재', action:'✅ 매수', cls:'buy' },
+          { ticker:'TQQQ', name:'나스닥3배', action:'⚠️ 즉시청산', cls:'cut' },
+          { ticker:'QQQ', name:'나스닥100', action:'⚠️ 축소', cls:'cut' },
+          { ticker:'IGV', name:'소프트웨어', action:'⚠️ 축소', cls:'cut' },
+        ]
+      }
+    ]
+  },
+  holiday: {
+    title: '🏛️ 시장 휴장일',
+    scenarios: [
+      {
+        label: '📅 미국 증시 휴장',
+        type: 'neutral',
+        note: '해당일 미국 주식·ETF 거래 불가. 전일 포지션 확인, 이벤트 다음날 변동성 확대 가능성 고려.',
+        etfs: [
+          { ticker:'SPY', name:'S&P500', action:'👀 관망', cls:'watch' },
+          { ticker:'QQQ', name:'나스닥100', action:'👀 관망', cls:'watch' },
+          { ticker:'GLD', name:'금ETF', action:'👀 관망', cls:'watch' },
+        ]
+      }
+    ]
+  }
+};
+
+// ─────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────
+const TODAY = new Date(2026, 5, 17); // June 17, 2026
+const MONTH_DATA = [
+  { year:2026, month:5, label:'2026년 6월' },
+  { year:2026, month:6, label:'2026년 7월' },
+  { year:2026, month:7, label:'2026년 8월' },
+  { year:2026, month:8, label:'2026년 9월' },
+  { year:2026, month:9, label:'2026년 10월' },
+  { year:2026, month:10, label:'2026년 11월' },
+  { year:2026, month:11, label:'2026년 12월' },
+];
+let currentMonth = 0;
+
+// ─────────────────────────────────────────────
+// TICKER
+// ─────────────────────────────────────────────
+const TICKERS = [
+  { name:'S&P 500', val:'5,847.23', chg:'+1.24%', up:true },
+  { name:'NASDAQ', val:'18,921.45', chg:'+1.87%', up:true },
+  { name:'DOW', val:'42,105.32', chg:'+0.68%', up:true },
+  { name:'QQQ', val:'487.32', chg:'+1.91%', up:true },
+  { name:'SPY', val:'583.47', chg:'+1.25%', up:true },
+  { name:'TQQQ', val:'71.24', chg:'+5.73%', up:true },
+  { name:'SOXL', val:'38.61', chg:'+4.22%', up:true },
+  { name:'GLD', val:'214.53', chg:'+0.43%', up:true },
+  { name:'TLT', val:'89.71', chg:'-0.32%', up:false },
+  { name:'BTC-USD', val:'$97,842', chg:'+3.14%', up:true },
+  { name:'USD/KRW', val:'1,374.50', chg:'-0.18%', up:false },
+  { name:'10Y금리', val:'4.31%', chg:'+0.04', up:false },
+  { name:'금(온스)', val:'$2,341', chg:'+0.52%', up:true },
+  { name:'WTI', val:'$78.32', chg:'-0.61%', up:false },
+];
+
+function buildTicker() {
+  const track = document.getElementById('tickerTrack');
+  const items = [...TICKERS, ...TICKERS].map(t =>
+    `<div class="ticker-item">
+      <span class="name">${t.name}</span>
+      <span class="val">${t.val}</span>
+      <span class="chg ${t.up ? 'up' : 'dn'}">${t.chg}</span>
+    </div>`
+  ).join('');
+  track.innerHTML = items;
+}
+
+// ─────────────────────────────────────────────
+// CALENDAR
+// ─────────────────────────────────────────────
+function buildMonthNav() {
+  const nav = document.getElementById('monthNav');
+  nav.innerHTML = MONTH_DATA.map((m, i) =>
+    `<button class="month-btn ${i === currentMonth ? 'active' : ''}" onclick="switchMonth(${i})">${m.label}</button>`
+  ).join('');
+}
+
+function switchMonth(idx) {
+  currentMonth = idx;
+  buildMonthNav();
+  buildCalendar();
+}
+
+function dateKey(y, m, d) {
+  return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+}
+
+function buildCalendar() {
+  const { year, month } = MONTH_DATA[currentMonth];
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const grid = document.getElementById('calGrid');
+  let html = '';
+
+  // Empty cells
+  for (let i = 0; i < firstDay; i++) {
+    html += '<div class="cal-cell empty"></div>';
+  }
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const key = dateKey(year, month, d);
+    const events = EVENTS[key] || [];
+    const isToday = (year === TODAY.getFullYear() && month === TODAY.getMonth() && d === TODAY.getDate());
+    const hasEv = events.length > 0;
+
+    const chips = events.map(e =>
+      `<div class="chip ${e.type}">${e.label}</div>`
+    ).join('');
+
+    html += `<div class="cal-cell ${isToday ? 'today' : ''} ${hasEv ? 'has-event' : ''}"
+      ${hasEv ? `onclick="openModal('${key}')"` : ''}>
+      <div class="date-num">${d}</div>
+      <div class="event-chips">${chips}</div>
+    </div>`;
+  }
+
+  grid.innerHTML = html;
+}
+
+// ─────────────────────────────────────────────
+// MODAL
+// ─────────────────────────────────────────────
+function openModal(key) {
+  const events = EVENTS[key];
+  if (!events || events.length === 0) return;
+
+  const [y, m, d] = key.split('-');
+  const dateObj = new Date(parseInt(y), parseInt(m)-1, parseInt(d));
+  const weekdays = ['일','월','화','수','목','금','토'];
+  const dateStr = `${y}년 ${parseInt(m)}월 ${parseInt(d)}일 (${weekdays[dateObj.getDay()]})`;
+
+  document.getElementById('modalDate').textContent = dateStr;
+
+  const titles = events.map(e => e.label).join(' · ');
+  document.getElementById('modalTitle').textContent = titles;
+
+  let bodyHTML = '';
+  for (const ev of events) {
+    const guide = GUIDES[ev.key];
+    if (!guide) continue;
+
+    if (events.length > 1) {
+      bodyHTML += `<div style="font-size:13px;font-weight:700;color:var(--muted);margin-bottom:10px;margin-top:${bodyHTML ? '20px' : '0'}">${guide.title}</div>`;
+    }
+
+    for (const sc of guide.scenarios) {
+      const typeClass = sc.type === 'bull' ? 'bull' : sc.type === 'bear' ? 'bear' : 'neutral';
+      const etfCards = sc.etfs.map(e =>
+        `<div class="etf-card ${e.cls}">
+          <div class="etf-ticker">${e.ticker}</div>
+          <div class="etf-action">${e.action}</div>
+        </div>`
+      ).join('');
+
+      bodyHTML += `
+        <div class="scenario-block">
+          <div class="scenario-header ${typeClass}">${sc.label}</div>
+          <div class="etf-grid">${etfCards}</div>
+          <div class="scenario-note">💡 ${sc.note}</div>
+        </div>`;
+    }
+  }
+
+  document.getElementById('modalBody').innerHTML = bodyHTML;
+  document.getElementById('modalOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function closeModalOnOverlay(e) {
+  if (e.target === document.getElementById('modalOverlay')) closeModal();
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+});
+
+// ─────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────
+buildTicker();
+buildMonthNav();
+buildCalendar();
+</script>
+</body>
+</html>
